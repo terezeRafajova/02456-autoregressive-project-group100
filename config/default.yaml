@@ -6,11 +6,11 @@ seed: 0
 device: auto
 
 batch_size: 64
-num_epochs: 30
+num_epochs: 100
 optimizer:
   _target_: torch.optim.Adam
   _partial_: true
-  lr: 3e-4
+  lr: 1e-3
 
 validation_every_steps: 250
 patience: 8
