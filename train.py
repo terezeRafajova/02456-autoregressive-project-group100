@@ -3,7 +3,7 @@ import numpy as np
 import torch
 from omegaconf import OmegaConf
 from torch.utils.data import DataLoader
-
+from protgen.models.transformer import NO_CLASS_NUMBER
 from protgen.data import ProteinDataset
 
 
@@ -43,10 +43,14 @@ def main(cfg):
     for epoch in range(cfg.num_epochs):
 
         train_losses_batches = []
-        for x, x_shifted, _, _ in train_loader:
-            x, x_shifted = x.to(device), x_shifted.to(device)
+        for x, x_shifted, y, _ in train_loader:
+            x, x_shifted, y = x.to(device), x_shifted.to(device), y.to(device)
 
-            loss = model.loss(x, x_shifted)
+            B = y.shape[0]
+            mask = torch.rand((B,), device=y.device)<cfg.p_label_dropout
+            y_dropped=torch.where(mask, NO_CLASS_NUMBER, y)
+
+            loss = model.loss(x, x_shifted,y_dropped) 
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
@@ -62,9 +66,9 @@ def main(cfg):
                 with torch.no_grad():
 
                     model.eval()
-                    for x, x_shifted, _, _ in validation_loader:
-                        x, x_shifted = x.to(device), x_shifted.to(device)
-                        loss = model.loss(x, x_shifted)
+                    for x, x_shifted, y, _ in validation_loader:
+                        x, x_shifted, y = x.to(device), x_shifted.to(device), y.to(device)
+                        loss = model.loss(x, x_shifted, y)
                         validation_losses_batches.append(loss.item() * len(x))
 
                     model.train()
