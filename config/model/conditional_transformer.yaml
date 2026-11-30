@@ -1,4 +1,4 @@
-name: cfg
+name: conditional_transformer
 
 init:
   _target_: protgen.models.transformer.Transformer
