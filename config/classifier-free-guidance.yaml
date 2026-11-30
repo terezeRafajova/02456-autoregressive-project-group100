@@ -1,0 +1,19 @@
+defaults:
+  - model: conditional_transformer
+  - _self_
+
+seed: 0
+device: auto
+
+checkpoint_path: checkpoints/${model.name}.pt
+samples_path: results/sequences/${model.name}_${guidance.family}_weight-${guidance.guidance_weight}.csv
+num_samples: 500
+temperature: 1.0
+
+guidance:
+  family: HPr
+  guidance_weight: 1.0
+
+hydra:
+  job:
+    chdir: false

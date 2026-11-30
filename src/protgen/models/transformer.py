@@ -145,3 +145,51 @@ class Transformer(nn.Module):
                 break
 
         return x
+
+    @torch.no_grad()
+    def generate_cfg(
+        self,
+        n,
+        y,
+        bos_id=1, #beggining of sequence
+        eos_id=2, #emd of sequence
+        pad_id=0,
+        temperature=1.0,
+        device=None,
+        guidance_weight_w = 0.0
+    ):
+        self.eval()
+        device = device or next(self.parameters()).device # if device is not specified, use the device of the model parameters
+
+        x = torch.full((n, 1), bos_id, dtype=torch.long, device=device)
+
+        if y is not None and not torch.is_tensor(y):
+            y = torch.full((n,), int(y), dtype=torch.long, device=device)
+            
+        done = torch.zeros(n, dtype=torch.bool, device=device)
+
+        # Generate one token (letter) at a time 
+        for i in range(self.max_length - 1):
+
+            logits_conditional = self(x, y)[:, -1, :]
+            log_conditional = logits_conditional.log_softmax(dim=-1)
+
+            logits_unconditional = self(x, None)[:, -1, :]
+            log_unconditional = logits_unconditional.log_softmax(dim=-1)
+
+            logprob = (1+guidance_weight_w)*log_conditional-guidance_weight_w*log_unconditional
+
+            logprob[:, bos_id] = -math.inf
+            logprob = logprob/temperature
+            probs = F.softmax(logprob, dim=-1)
+            # Sample the next lettter from the prob distribution of possible next letters 
+            nxt = torch.multinomial(probs, num_samples=1).squeeze(1)
+
+            nxt = torch.where(done, torch.full_like(nxt, pad_id), nxt)
+            x = torch.cat([x, nxt[:, None]], dim=1)
+
+            done = done | (nxt == eos_id) # done if the next letter is the set end of the sequence token
+            if done.all():
+                break
+
+        return x
