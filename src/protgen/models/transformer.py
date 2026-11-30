@@ -3,6 +3,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+NO_CLASS_NUMBER = 3
 
 def causal_mask(T, device=None):
     mask = torch.tril(torch.ones(T, T, device=device))
@@ -76,7 +77,19 @@ class Transformer(nn.Module):
         B, T = x.shape
         h = self.token_emb(x) * math.sqrt(self.d_model)
         h = self.pos_enc(h)
+
+        if self.label_emb is not None:
+            if y is None: 
+                y = torch.full((B,), int(NO_CLASS_NUMBER), dtype=torch.long, device=x.device)
+            elif not torch.is_tensor(y):
+                y = torch.full((B,), int(y), dtype=torch.long, device=x.device)
+            label_vector = self.label_emb(y)
+            h = h + label_vector.unsqueeze(1)
+
+    
         h = self.encoder(h, mask=causal_mask(T, device=x.device))
+
+        
 
         return self.norm(h)
 
