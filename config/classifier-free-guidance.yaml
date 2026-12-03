@@ -13,6 +13,7 @@ temperature: 1.0
 guidance:
   family: HPr
   guidance_weight: 1.0
+  chunk_size: 100
 
 hydra:
   job:

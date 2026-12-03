@@ -27,8 +27,14 @@ def main(cfg):
     model.load_state_dict(torch.load(cfg.checkpoint_path, map_location=device))
     model.eval()
 
-    tokens = model.generate_cfg(cfg.num_samples, temperature=cfg.temperature, y=target, guidance_weight_w= weight)
-    sequences = [dataset.decode(row) for row in tokens]
+    sequences = []
+    remaining = cfg.num_samples
+    while remaining > 0:
+        n = min(cfg.guidance.chunk_size, remaining)
+        tokens = model.generate_cfg(n, temperature=cfg.temperature, y=target, guidance_weight_w= weight)
+        sequences += [dataset.decode(row) for row in tokens]
+        remaining -= n
+        print(f"{len(sequences)} / {cfg.num_samples} sequences")
 
     pd.DataFrame({"sequence": sequences}).to_csv(cfg.samples_path, index=False)
 
