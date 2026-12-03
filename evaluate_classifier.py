@@ -8,8 +8,11 @@ from protgen.data import ProteinDataset
 from protgen.models.classifier import FamilyClassifier
 from train_classifier import FRACTIONS, prefix_accuracy
 
-# The guidance strengths the existing guided samples were generated with
+
+
 LAMBDAS = ("0.0", "0.5", "1.0", "2.0", "5.0")
+
+WEIGHTS = ("0.0", "0.5", "1.0", "2.0", "5.0", "6.0" , "8.0" , "10.0")
 
 
 @hydra.main(config_path="config", config_name="classifier", version_base=None)
@@ -46,8 +49,12 @@ def main(cfg):
     # Predicted target-family membership of the unguided and guided samples
     family = cfg.guidance.family
     target = dataset.fam_to_idx[family]
-    sets = {"unguided": f"results/sequences/{cfg.model.name}.csv"}
-    sets |= {lam: f"results/sequences/{cfg.model.name}_guided_{family}_lam{lam}.csv" for lam in LAMBDAS}
+
+    if cfg.guidance.method == "classifier":
+        sets = {"unguided": f"results/sequences/{cfg.model.name}.csv"}
+        sets |= {lam: f"results/sequences/{cfg.model.name}_guided_{family}_lam{lam}.csv" for lam in LAMBDAS}
+    elif cfg.guidance.method == "cfg":
+        sets = {weight: f"results/sequences/conditional_transformer_{family}_weight{weight}.csv" for weight in WEIGHTS}
 
     rows = []
     for name, path in sets.items():
@@ -56,7 +63,12 @@ def main(cfg):
         rows.append({"set": name, "family": family, "membership": membership})
 
     membership = pd.DataFrame(rows)
-    membership.to_csv(f"results/{cfg.model.name}_guided_{family}_membership.csv", index=False)
+
+    if cfg.guidance.method == "classifier":
+        membership.to_csv(f"results/{cfg.model.name}_guided_{family}_membership.csv", index=False)
+    elif cfg.guidance.method == "cfg":
+        membership.to_csv(f"results/conditional_transformer_{family}_membership.csv", index=False)
+
     print(membership.to_string(index=False))
 
 
