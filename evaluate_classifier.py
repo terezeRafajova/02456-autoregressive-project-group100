@@ -12,7 +12,7 @@ from train_classifier import FRACTIONS, prefix_accuracy
 
 LAMBDAS = ("0.0", "0.5", "1.0", "2.0", "5.0")
 
-WEIGHTS = ("0.0", "0.5", "1.0", "2.0", "5.0", "6.0" , "8.0" , "10.0")
+WEIGHTS = ("-1.0" ,"0.0", "0.5", "1.0", "2.0", "5.0", "6.0" , "8.0" , "10.0")
 
 
 @hydra.main(config_path="config", config_name="classifier", version_base=None)
